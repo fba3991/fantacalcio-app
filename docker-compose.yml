@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://fantacalcio:fantacalcio@db:5432/fantacalcio
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=dev-secret-key
+      - JWT_SECRET=dev-jwt-secret
+      - SOCKET_IO_SECRET=dev-socket-secret
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - fantacalcio-network
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=fantacalcio
+      - POSTGRES_USER=fantacalcio
+      - POSTGRES_PASSWORD=fantacalcio
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - fantacalcio-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    networks:
+      - fantacalcio-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  fantacalcio-network:
+    driver: bridge
